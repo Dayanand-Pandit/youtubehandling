@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+backend/.env
+*.db
+backend/uploads/
+android/node_modules/
+android/android/
+android/www/.DS_Store
+.env
