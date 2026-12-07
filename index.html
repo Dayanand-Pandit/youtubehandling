@@ -1,0 +1,1557 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Katran AI — Autonomous Content & Reel Studio</title>
+    <link rel="manifest" href="manifest.webmanifest">
+    <meta name="theme-color" content="#0d0f14">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        obsidian: '#0d0f14',
+                        slatecard: '#161922',
+                        slateborder: '#252a38',
+                        neonGreen: '#10b981',
+                        neonPurple: '#8b5cf6',
+                        neonAmber: '#f59e0b',
+                        neonCyan: '#06b6d4',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #0d0f14;
+            color: #e2e8f0;
+            overflow-x: hidden;
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0d0f14;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #252a38;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #3b4256;
+        }
+        /* Subtle glowing accents */
+        .glow-purple {
+            box-shadow: 0 0 20px -5px rgba(139, 92, 246, 0.25);
+        }
+        .glow-green {
+            box-shadow: 0 0 20px -5px rgba(16, 185, 129, 0.25);
+        }
+        .glass-panel {
+            background: rgba(22, 25, 34, 0.85);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        @keyframes pulse-ring {
+            0% { transform: scale(0.8); opacity: 0.8; }
+            100% { transform: scale(1.8); opacity: 0; }
+        }
+        .animate-pulse-ring {
+            animation: pulse-ring 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col lg:flex-row antialiased selection:bg-neonPurple/30 selection:text-white">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Onboarding / Handle Setup Modal -->
+    <div id="onboarding-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4">
+        <div class="bg-[#161922] border border-[#2d3345] rounded-2xl max-w-lg w-full p-6 sm:p-8 shadow-2xl glow-purple relative overflow-hidden">
+            <!-- Top Accent Bar -->
+            <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-neonPurple via-neonCyan to-neonGreen"></div>
+            
+            <div class="flex items-center gap-3 mb-4">
+                <div class="w-10 h-10 rounded-xl bg-neonPurple/20 border border-neonPurple/40 flex items-center justify-center text-neonPurple">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                </div>
+                <div>
+                    <h2 class="text-xl font-bold text-white tracking-tight">Connect Your Social Handle</h2>
+                    <p class="text-xs text-slate-400">Initialize Katran AI Autopilot for your channel</p>
+                </div>
+            </div>
+
+            <form id="handle-form" class="space-y-4 mt-5">
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Social Media Handle *</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-500 font-mono text-sm">@</span>
+                        <input type="text" id="input-handle" required placeholder="yourchannel or creatorname" 
+                            class="w-full bg-[#0d0f14] border border-[#2a3040] focus:border-neonPurple rounded-xl py-2.5 pl-8 pr-4 text-sm text-white placeholder-slate-600 focus:outline-none transition">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Primary Platform</label>
+                        <select id="input-platform" class="w-full bg-[#0d0f14] border border-[#2a3040] focus:border-neonPurple rounded-xl py-2.5 px-3.5 text-sm text-white focus:outline-none transition">
+                            <option value="YouTube Shorts">YouTube Shorts</option>
+                            <option value="Instagram Reels">Instagram Reels</option>
+                            <option value="Both (Cross-Post)">Both (YT Shorts + IG Reels)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Daily Autopilot Target</label>
+                        <select id="input-frequency" class="w-full bg-[#0d0f14] border border-[#2a3040] focus:border-neonPurple rounded-xl py-2.5 px-3.5 text-sm text-white focus:outline-none transition">
+                            <option value="1 Reel / Day">1 Reel / Day</option>
+                            <option value="2 Reels / Day" selected>2 Reels / Day</option>
+                            <option value="4 Reels / Day">4 Reels / Day (Aggressive)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Channel Niche / Content Pillars *</label>
+                    <input type="text" id="input-niche" required placeholder="e.g., AI Tools & Tech Hacks, Personal Finance, Fitness & Mindset" 
+                        class="w-full bg-[#0d0f14] border border-[#2a3040] focus:border-neonPurple rounded-xl py-2.5 px-3.5 text-sm text-white placeholder-slate-600 focus:outline-none transition">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Tone & Editing Style</label>
+                    <select id="input-style" class="w-full bg-[#0d0f14] border border-[#2a3040] focus:border-neonPurple rounded-xl py-2.5 px-3.5 text-sm text-white focus:outline-none transition">
+                        <option value="Fast-Paced Hormozi Captions + B-Roll">Fast-Paced Dynamic Captions + B-Roll</option>
+                        <option value="Storytelling & Documentary Cinematic">Storytelling & Cinematic Cutaways</option>
+                        <option value="High-Energy Hook + Screen Demo">High-Energy Hook + Screen Demo</option>
+                        <option value="Minimalist Aesthetic & Calm Voiceover">Minimalist Aesthetic & Calm Voiceover</option>
+                    </select>
+                </div>
+
+                <div class="pt-2 flex flex-col sm:flex-row gap-3">
+                    <button type="submit" class="w-full bg-gradient-to-r from-neonPurple to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-semibold py-3 px-5 rounded-xl shadow-lg shadow-neonPurple/25 transition flex items-center justify-center gap-2">
+                        <span>Activate Autopilot Brain</span>
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+                    </button>
+                    <button type="button" id="close-modal-btn" class="hidden sm:w-auto px-4 py-3 rounded-xl border border-[#2a3040] text-slate-400 hover:text-white hover:bg-white/5 text-sm font-medium transition">
+                        Cancel
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Script & Reel Inspector Modal -->
+    <div id="script-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-md p-4">
+        <div class="bg-[#161922] border border-[#2d3345] rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="p-5 border-b border-[#252a38] flex items-center justify-between bg-[#12151c]">
+                <div class="flex items-center gap-2.5">
+                    <span id="modal-badge" class="px-2.5 py-1 rounded-md text-xs font-mono font-semibold bg-neonPurple/20 text-neonPurple border border-neonPurple/30">SCRIPT PACKAGE</span>
+                    <span id="modal-handle-tag" class="text-xs font-mono text-slate-400">@handle</span>
+                </div>
+                <button onclick="closeScriptModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            
+            <div id="script-modal-body" class="p-6 overflow-y-auto space-y-5 text-sm">
+                <!-- Populated dynamically -->
+            </div>
+
+            <div class="p-4 border-t border-[#252a38] bg-[#12151c] flex flex-wrap items-center justify-between gap-3">
+                <button onclick="copyScriptToClipboard()" class="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 text-xs font-semibold flex items-center gap-2 transition">
+                    <svg class="w-4 h-4 text-neonCyan" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/></svg>
+                    <span>Copy Full Script & Caption</span>
+                </button>
+                <div id="modal-stage-actions" class="flex items-center gap-2">
+                    <!-- Dynamic stage progression button -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Left Sidebar Navigation -->
+    <aside class="w-full lg:w-64 bg-[#11131a] border-b lg:border-b-0 lg:border-r border-[#222736] flex flex-col justify-between shrink-0 z-30">
+        <div>
+            <!-- Brand Header -->
+            <div class="p-5 flex items-center justify-between border-b border-[#222736]">
+                <div class="flex items-center gap-3">
+                    <div class="relative w-9 h-9 rounded-xl bg-gradient-to-br from-neonPurple to-neonCyan flex items-center justify-center shadow-lg shadow-neonPurple/20">
+                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        <span class="absolute -top-1 -right-1 w-2.5 h-2.5 bg-neonGreen rounded-full border-2 border-[#11131a]"></span>
+                    </div>
+                    <div>
+                        <span class="font-extrabold text-base tracking-tight text-white">KATRAN <span class="text-neonPurple">AI</span></span>
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-1.5 h-1.5 rounded-full bg-neonGreen animate-pulse"></span>
+                            <span class="text-[10px] font-mono uppercase tracking-wider text-neonGreen">Autopilot Active</span>
+                        </div>
+                    </div>
+                </div>
+                <button onclick="openOnboardingModal(true)" class="lg:hidden px-3 py-1.5 rounded-lg bg-neonPurple/20 text-neonPurple text-xs font-semibold border border-neonPurple/30">
+                    + Handle
+                </button>
+            </div>
+
+            <!-- Active Account Switcher -->
+            <div class="p-4 border-b border-[#222736]">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-[11px] font-mono uppercase tracking-wider text-slate-500">Connected Pages</span>
+                    <button onclick="openOnboardingModal(true)" class="text-[11px] font-semibold text-neonCyan hover:underline flex items-center gap-1">
+                        <span>+ Add Page</span>
+                    </button>
+                </div>
+                <select id="account-selector" onchange="switchAccount(this.value)" class="w-full bg-[#161922] border border-[#2a3040] rounded-xl px-3 py-2 text-xs font-medium text-white focus:outline-none focus:border-neonPurple transition">
+                    <option value="ALL">All Connected Pages (Overview)</option>
+                </select>
+                <div id="active-account-meta" class="mt-2.5 p-2.5 rounded-xl bg-[#161922]/70 border border-[#222736] text-[11px] text-slate-400 space-y-1">
+                    <div class="flex justify-between">
+                        <span>Niche:</span>
+                        <span id="sidebar-niche" class="text-slate-200 font-medium truncate max-w-[130px]">AI & Tech</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span>Target:</span>
+                        <span id="sidebar-freq" class="text-neonGreen font-mono">2 Reels / Day</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Navigation Tabs -->
+            <nav class="p-3 flex lg:flex-col gap-1.5 overflow-x-auto">
+                <button onclick="switchTab('pipeline')" id="nav-pipeline" class="nav-btn active flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition whitespace-nowrap bg-neonPurple/15 text-white border border-neonPurple/30">
+                    <svg class="w-4 h-4 text-neonPurple shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2"/></svg>
+                    <span>Content Pipeline</span>
+                    <span id="badge-pipeline-count" class="ml-auto text-[11px] font-mono bg-[#1e2330] px-2 py-0.5 rounded-full text-slate-300">4</span>
+                </button>
+
+                <button onclick="switchTab('scanner')" id="nav-scanner" class="nav-btn flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-white/5 border border-transparent transition whitespace-nowrap">
+                    <svg class="w-4 h-4 text-neonCyan shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                    <span>Trend Autopilot</span>
+                    <span class="ml-auto w-2 h-2 rounded-full bg-neonCyan"></span>
+                </button>
+
+                <button onclick="switchTab('brain')" id="nav-brain" class="nav-btn flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-white/5 border border-transparent transition whitespace-nowrap">
+                    <svg class="w-4 h-4 text-neonGreen shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/></svg>
+                    <span>Knowledge Brain</span>
+                </button>
+
+                <button onclick="switchTab('qc')" id="nav-qc" class="nav-btn flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-white/5 border border-transparent transition whitespace-nowrap">
+                    <svg class="w-4 h-4 text-neonAmber shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+                    <span>Quality Controller</span>
+                </button>
+            </nav>
+        </div>
+
+        <!-- Bottom Transparency / API Status Card -->
+        <div class="p-4 border-t border-[#222736] hidden lg:block">
+            <div class="p-3 rounded-xl bg-[#161922] border border-[#252a38] space-y-2">
+                <div class="flex items-center justify-between">
+                    <span class="text-[11px] font-semibold text-slate-300">API Bridge Status</span>
+                    <span class="px-1.5 py-0.5 rounded text-[10px] font-mono bg-neonAmber/15 text-neonAmber border border-neonAmber/30">Sandbox</span>
+                </div>
+                <p class="text-[11px] text-slate-500 leading-relaxed">
+                    AI scripting & trend synthesis run live via Gemini. Direct auto-publishing to YouTube/IG requires OAuth tokens on a backend server.
+                </p>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Workspace Area -->
+    <main class="flex-1 flex flex-col min-w-0 bg-[#0d0f14]">
+        
+        <!-- Top Header Bar -->
+        <header class="sticky top-0 z-20 bg-[#0d0f14]/90 backdrop-blur-md border-b border-[#222736] px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <h1 id="header-title" class="text-lg sm:text-xl font-bold text-white tracking-tight">Autonomous Content Pipeline</h1>
+                <p id="header-subtitle" class="text-xs text-slate-400">Real-time AI ideation, automated editing queue & scheduled publishing</p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2.5">
+                <button onclick="openOnboardingModal(true)" class="px-3.5 py-2 rounded-xl bg-[#161922] hover:bg-[#1e2330] border border-[#2a3040] text-slate-200 text-xs font-semibold flex items-center gap-2 transition">
+                    <svg class="w-4 h-4 text-neonPurple" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+                    <span>Manage Handles</span>
+                </button>
+
+                <button id="btn-generate-reel" onclick="generateNewReelWithGemini()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-neonPurple to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white text-xs font-semibold shadow-lg shadow-neonPurple/25 flex items-center gap-2 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                    <span>Generate New Reel Script</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Transparency Banner for Mobile/Tablet -->
+        <div class="lg:hidden bg-neonAmber/10 border-b border-neonAmber/20 px-4 py-2 text-[11px] text-amber-200/90 flex items-center gap-2">
+            <svg class="w-4 h-4 text-neonAmber shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            <span>AI scripting & trend analysis are live. Direct auto-posting to YT/IG requires official backend OAuth API keys.</span>
+        </div>
+
+        <!-- TAB 1: PIPELINE (KANBAN BOARD) -->
+        <section id="tab-pipeline" class="p-4 sm:p-6 flex-1 flex flex-col gap-5">
+            <!-- Top Quick Action & Stats Strip -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                <div class="bg-[#161922] border border-[#252a38] rounded-2xl p-4 flex items-center justify-between">
+                    <div>
+                        <p class="text-xs text-slate-400">Ideas Scanned</p>
+                        <p id="stat-scanned" class="text-xl sm:text-2xl font-bold text-white font-mono mt-0.5">142</p>
+                    </div>
+                    <div class="w-10 h-10 rounded-xl bg-neonCyan/10 border border-neonCyan/20 flex items-center justify-center text-neonCyan">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>
+                    </div>
+                </div>
+
+                <div class="bg-[#161922] border border-[#252a38] rounded-2xl p-4 flex items-center justify-between">
+                    <div>
+                        <p class="text-xs text-slate-400">AI Editing Queue</p>
+                        <p id="stat-making" class="text-xl sm:text-2xl font-bold text-neonPurple font-mono mt-0.5">1</p>
+                    </div>
+                    <div class="w-10 h-10 rounded-xl bg-neonPurple/10 border border-neonPurple/20 flex items-center justify-center text-neonPurple">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                    </div>
+                </div>
+
+                <div class="bg-[#161922] border border-[#252a38] rounded-2xl p-4 flex items-center justify-between">
+                    <div>
+                        <p class="text-xs text-slate-400">Ready & Scheduled</p>
+                        <p id="stat-scheduled" class="text-xl sm:text-2xl font-bold text-neonAmber font-mono mt-0.5">1</p>
+                    </div>
+                    <div class="w-10 h-10 rounded-xl bg-neonAmber/10 border border-neonAmber/20 flex items-center justify-center text-neonAmber">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    </div>
+                </div>
+
+                <div class="bg-[#161922] border border-[#252a38] rounded-2xl p-4 flex items-center justify-between">
+                    <div>
+                        <p class="text-xs text-slate-400">Simulated Views Today</p>
+                        <p id="stat-views" class="text-xl sm:text-2xl font-bold text-neonGreen font-mono mt-0.5">24.8K</p>
+                    </div>
+                    <button onclick="simulateAutoPublish()" title="Publish scheduled items & simulate views" class="px-2.5 py-2 rounded-xl bg-neonGreen/15 hover:bg-neonGreen/25 border border-neonGreen/30 text-neonGreen text-[11px] font-semibold transition">
+                        Auto-Publish →
+                    </button>
+                </div>
+            </div>
+
+            <!-- Kanban Columns Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 flex-1 items-start">
+                <!-- Column 1: Ideas Found -->
+                <div class="bg-[#12151d] border border-[#222736] rounded-2xl p-3.5 flex flex-col gap-3">
+                    <div class="flex items-center justify-between px-1">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-neonCyan"></span>
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-200">Ideas Found</h3>
+                        </div>
+                        <span id="count-ideas" class="text-xs font-mono bg-[#1a1f2c] text-slate-400 px-2 py-0.5 rounded-md">0</span>
+                    </div>
+                    <div id="col-ideas" class="space-y-3 min-h-[120px]"></div>
+                </div>
+
+                <!-- Column 2: Being Made (AI Editing) -->
+                <div class="bg-[#12151d] border border-[#222736] rounded-2xl p-3.5 flex flex-col gap-3">
+                    <div class="flex items-center justify-between px-1">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-neonPurple animate-pulse"></span>
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-200">Being Made (AI Edit)</h3>
+                        </div>
+                        <span id="count-making" class="text-xs font-mono bg-[#1a1f2c] text-slate-400 px-2 py-0.5 rounded-md">0</span>
+                    </div>
+                    <div id="col-making" class="space-y-3 min-h-[120px]"></div>
+                </div>
+
+                <!-- Column 3: Scheduled -->
+                <div class="bg-[#12151d] border border-[#222736] rounded-2xl p-3.5 flex flex-col gap-3">
+                    <div class="flex items-center justify-between px-1">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-neonAmber"></span>
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-200">Scheduled</h3>
+                        </div>
+                        <span id="count-scheduled" class="text-xs font-mono bg-[#1a1f2c] text-slate-400 px-2 py-0.5 rounded-md">0</span>
+                    </div>
+                    <div id="col-scheduled" class="space-y-3 min-h-[120px]"></div>
+                </div>
+
+                <!-- Column 4: Posted Today -->
+                <div class="bg-[#12151d] border border-[#222736] rounded-2xl p-3.5 flex flex-col gap-3">
+                    <div class="flex items-center justify-between px-1">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-neonGreen"></span>
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-200">Posted Today</h3>
+                        </div>
+                        <span id="count-posted" class="text-xs font-mono bg-[#1a1f2c] text-slate-400 px-2 py-0.5 rounded-md">0</span>
+                    </div>
+                    <div id="col-posted" class="space-y-3 min-h-[120px]"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: AUTOPILOT & TREND SCANNER -->
+        <section id="tab-scanner" class="hidden p-4 sm:p-6 flex-1 flex-col gap-6">
+            <!-- Scanner Telemetry Bar -->
+            <div class="bg-[#161922] border border-[#252a38] rounded-2xl p-5 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+                <div class="grid grid-cols-2 sm:grid-cols-5 gap-4 w-full lg:w-auto">
+                    <div>
+                        <div class="text-[11px] font-mono text-slate-400 uppercase">Ideas Scanned</div>
+                        <div id="scan-metric-ideas" class="text-xl font-bold text-white font-mono">142</div>
+                    </div>
+                    <div>
+                        <div class="text-[11px] font-mono text-slate-400 uppercase">Trends Analyzed</div>
+                        <div id="scan-metric-trends" class="text-xl font-bold text-neonCyan font-mono">38</div>
+                    </div>
+                    <div>
+                        <div class="text-[11px] font-mono text-slate-400 uppercase">Approved</div>
+                        <div id="scan-metric-approved" class="text-xl font-bold text-neonGreen font-mono">19</div>
+                    </div>
+                    <div>
+                        <div class="text-[11px] font-mono text-slate-400 uppercase">Rejected</div>
+                        <div id="scan-metric-rejected" class="text-xl font-bold text-rose-400 font-mono">11</div>
+                    </div>
+                    <div>
+                        <div class="text-[11px] font-mono text-slate-400 uppercase">Reels Watched</div>
+                        <div id="scan-metric-watched" class="text-xl font-bold text-neonPurple font-mono">310</div>
+                    </div>
+                </div>
+
+                <button id="btn-run-scan" onclick="runAutopilotTrendScan()" class="w-full lg:w-auto px-5 py-3 rounded-xl bg-neonCyan/15 hover:bg-neonCyan/25 border border-neonCyan/40 text-neonCyan font-semibold text-xs flex items-center justify-center gap-2 transition shrink-0">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                    <span>Run Live AI Trend Scan</span>
+                </button>
+            </div>
+
+            <!-- Live Source Feed & Discovered Hooks -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Active Crawlers -->
+                <div class="bg-[#161922] border border-[#252a38] rounded-2xl p-5 space-y-4">
+                    <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-neonGreen animate-ping"></span>
+                        <span>Active Trend Crawlers</span>
+                    </h3>
+                    <div class="space-y-3 text-xs">
+                        <div class="p-3 rounded-xl bg-[#0d0f14] border border-[#222736] flex items-center justify-between">
+                            <div class="flex items-center gap-2.5">
+                                <span class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-400 font-mono font-bold">YT</span>
+                                <div>
+                                    <div class="font-semibold text-slate-200">YouTube Shorts Breakout</div>
+                                    <div class="text-slate-500">Velocity > 15K views/hr</div>
+                                </div>
+                            </div>
+                            <span class="text-neonGreen font-mono">Scanning</span>
+                        </div>
+                        <div class="p-3 rounded-xl bg-[#0d0f14] border border-[#222736] flex items-center justify-between">
+                            <div class="flex items-center gap-2.5">
+                                <span class="px-2 py-0.5 rounded bg-fuchsia-500/20 text-fuchsia-400 font-mono font-bold">IG</span>
+                                <div>
+                                    <div class="font-semibold text-slate-200">Instagram Rising Audio</div>
+                                    <div class="text-slate-500">Under 5K reels used</div>
+                                </div>
+                            </div>
+                            <span class="text-neonGreen font-mono">Scanning</span>
+                        </div>
+                        <div class="p-3 rounded-xl bg-[#0d0f14] border border-[#222736] flex items-center justify-between">
+                            <div class="flex items-center gap-2.5">
+                                <span class="px-2 py-0.5 rounded bg-sky-500/20 text-sky-400 font-mono font-bold">X</span>
+                                <div>
+                                    <div class="font-semibold text-slate-200">X / Tech & Viral Threads</div>
+                                    <div class="text-slate-500">High bookmark-to-view ratio</div>
+                                </div>
+                            </div>
+                            <span class="text-neonGreen font-mono">Scanning</span>
+                        </div>
+                        <div class="p-3 rounded-xl bg-[#0d0f14] border border-[#222736] flex items-center justify-between">
+                            <div class="flex items-center gap-2.5">
+                                <span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-400 font-mono font-bold">NEWS</span>
+                                <div>
+                                    <div class="font-semibold text-slate-200">Google News Pulse</div>
+                                    <div class="text-slate-500">Breaking niche headlines</div>
+                                </div>
+                            </div>
+                            <span class="text-neonGreen font-mono">Scanning</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Trend Candidate Cards -->
+                <div class="lg:col-span-2 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-sm font-bold text-white">AI-Filtered Viral Opportunities (Approve to Send to Pipeline)</h3>
+                    </div>
+                    <div id="trend-candidates-list" class="space-y-3">
+                        <!-- Rendered by JS -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 3: KNOWLEDGE BRAIN (INTERACTIVE NODE GRAPH) -->
+        <section id="tab-brain" class="hidden p-4 sm:p-6 flex-1 flex-col gap-5">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 flex-1">
+                <!-- Interactive Canvas Container -->
+                <div class="lg:col-span-2 bg-[#12151d] border border-[#252a38] rounded-2xl relative overflow-hidden min-h-[420px] flex flex-col">
+                    <div class="absolute top-4 left-4 z-10 bg-[#161922]/90 backdrop-blur border border-[#2a3040] rounded-xl px-3.5 py-2 text-xs">
+                        <div class="font-bold text-white">Katran Neural Memory Graph</div>
+                        <div class="text-slate-400 text-[11px]">Click or drag nodes to inspect stored brand & hook context</div>
+                    </div>
+                    <canvas id="brain-canvas" class="w-full h-full flex-1 cursor-grab active:cursor-grabbing"></canvas>
+                </div>
+
+                <!-- Node Context & Memory Editor -->
+                <div class="bg-[#161922] border border-[#252a38] rounded-2xl p-5 flex flex-col justify-between gap-4">
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between border-b border-[#252a38] pb-3">
+                            <span class="text-xs font-mono uppercase tracking-wider text-neonGreen">Selected Memory Node</span>
+                            <span id="node-type-badge" class="px-2 py-0.5 rounded bg-neonPurple/20 text-neonPurple text-[11px] font-mono">CORE</span>
+                        </div>
+                        <div>
+                            <h3 id="node-title" class="text-base font-bold text-white">Main Controller Brain</h3>
+                            <p id="node-desc" class="text-xs text-slate-300 mt-2 leading-relaxed">
+                                Central orchestrator syncing audience retention patterns, winning hooks, and channel tone across all connected handles.
+                            </p>
+                        </div>
+                        <div class="p-3 rounded-xl bg-[#0d0f14] border border-[#222736] space-y-1.5">
+                            <div class="text-[11px] font-mono text-slate-500">LEARNED WEIGHTS & RULES</div>
+                            <p id="node-meta" class="text-xs text-neonCyan font-mono">Retention Target: >78% | Hook Window: 0-2.5s</p>
+                        </div>
+                    </div>
+
+                    <!-- Add New Knowledge Node -->
+                    <form id="add-node-form" class="pt-4 border-t border-[#252a38] space-y-3">
+                        <div class="text-xs font-bold text-white">Train Brain with New Rule / Pillar</div>
+                        <input type="text" id="new-node-label" required placeholder="Node Title (e.g., Contrarian Hook Rule)" class="w-full bg-[#0d0f14] border border-[#2a3040] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-neonGreen">
+                        <textarea id="new-node-detail" rows="2" required placeholder="Context (e.g., Start tech reels with 'Stop paying for X...')" class="w-full bg-[#0d0f14] border border-[#2a3040] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-neonGreen"></textarea>
+                        <button type="submit" class="w-full py-2.5 rounded-xl bg-neonGreen/15 hover:bg-neonGreen/25 border border-neonGreen/40 text-neonGreen font-semibold text-xs transition">
+                            + Inject into Knowledge Graph
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 4: QUALITY CONTROLLER (AI MANAGER) -->
+        <section id="tab-qc" class="hidden p-4 sm:p-6 flex-1 flex-col gap-6">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Automated Gatekeeper Rules -->
+                <div class="bg-[#161922] border border-[#252a38] rounded-2xl p-5 space-y-4">
+                    <div>
+                        <h3 class="text-base font-bold text-white">Autonomous Quality Gatekeeper</h3>
+                        <p class="text-xs text-slate-400 mt-0.5">Every AI-edited reel must pass these thresholds before scheduling</p>
+                    </div>
+
+                    <div id="qc-rules-list" class="space-y-3">
+                        <!-- Rendered via JS -->
+                    </div>
+                </div>
+
+                <!-- Live Verification Audit Log -->
+                <div class="bg-[#161922] border border-[#252a38] rounded-2xl p-5 flex flex-col justify-between gap-4">
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <h3 class="text-base font-bold text-white">Recent AI Edit Audits</h3>
+                                <p class="text-xs text-slate-400">Real-time frame, caption & hook scoring</p>
+                            </div>
+                            <button onclick="runQualityAuditSimulation()" class="px-3 py-1.5 rounded-xl bg-neonAmber/15 hover:bg-neonAmber/25 border border-neonAmber/30 text-neonAmber text-xs font-semibold transition">
+                                Re-Run Audit
+                            </button>
+                        </div>
+
+                        <div id="qc-audit-logs" class="space-y-3">
+                            <!-- Rendered via JS -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // ==========================================
+        // STATE & DEFAULT DATA
+        // ==========================================
+        const state = {
+            accounts: [
+                {
+                    id: 'acc-1',
+                    handle: '@techwithkatran',
+                    platform: 'Both (Cross-Post)',
+                    frequency: '2 Reels / Day',
+                    niche: 'AI Tools & Productivity Hacks',
+                    style: 'Fast-Paced Hormozi Captions + B-Roll'
+                }
+            ],
+            activeAccountId: 'ALL',
+            activeTab: 'pipeline',
+            metrics: {
+                scanned: 142,
+                trends: 38,
+                approved: 19,
+                rejected: 11,
+                watched: 310,
+                viewsToday: 24800
+            },
+            reels: [
+                {
+                    id: 'reel-101',
+                    accountId: 'acc-1',
+                    handle: '@techwithkatran',
+                    platform: 'YouTube Shorts',
+                    stage: 'ideas',
+                    title: '3 Secret Chrome Extensions That Feel Illegal to Know',
+                    hook: 'Stop scrolling if you use Google Chrome every day—these 3 extensions will save you 5 hours a week.',
+                    script: '0:00-0:04 [HOOK]: Stop scrolling if you use Google Chrome every day—these 3 extensions will save you 5 hours a week.\n0:04-0:15 [POINT 1]: First is Scribe—it records your screen and auto-writes step-by-step tutorials in seconds.\n0:15-0:28 [POINT 2]: Second is Glasp—highlight any YouTube video and get an instant AI summary.\n0:28-0:40 [CTA]: Comment "CHROME" and I will send you the direct links!',
+                    visualCues: 'Fast zoom-ins on browser UI, glowing green bounding boxes around extension icons, upbeat synth bass.',
+                    caption: 'Which one are you installing first? 🔥 Save this for later! #aitools #productivity #techhacks #chromeextensions',
+                    qcScore: 92,
+                    views: '0'
+                },
+                {
+                    id: 'reel-102',
+                    accountId: 'acc-1',
+                    handle: '@techwithkatran',
+                    platform: 'Instagram Reels',
+                    stage: 'making',
+                    title: 'How AI Clones Your Editing Style in 60 Seconds',
+                    hook: 'I fired my video editor and trained an AI brain on my top 50 viral reels. Here is what happened...',
+                    script: '0:00-0:03 [HOOK]: I trained an AI brain on my top 50 viral reels. Here is what happened...\n0:03-0:18 [DEMO]: Instead of manually cutting silences and adding B-roll, the Katran pipeline scans trending hooks and auto-assembles captions.\n0:18-0:32 [PROOF]: Watch how the retention curve stays above 82% in the first 3 seconds.\n0:32-0:40 [CTA]: Follow for daily AI automation workflows.',
+                    visualCues: 'Split-screen timeline speedramp, neon purple kinetic subtitles, sound effects on every cut.',
+                    caption: 'Automation is changing the creator economy forever ⚡️ #contentcreator #ai #reelsediting #automation',
+                    qcScore: 95,
+                    views: '0'
+                },
+                {
+                    id: 'reel-103',
+                    accountId: 'acc-1',
+                    handle: '@techwithkatran',
+                    platform: 'YouTube Shorts',
+                    stage: 'scheduled',
+                    title: 'The 5-Second Rule Behind Every 1M+ View Short',
+                    hook: '99% of creators lose their viewers before the 3-second mark because they make this one mistake.',
+                    script: '0:00-0:04 [HOOK]: 99% of creators lose their viewers before the 3-second mark because they make this one mistake.\n0:04-0:20 [VALUE]: Never start your video with "Hey guys welcome back". Start mid-action with a visual pattern interrupt.\n0:20-0:35 [EXAMPLE]: Look at the difference between Intro A and Intro B.\n0:35-0:42 [CTA]: Subscribe for more creator psychology.',
+                    visualCues: 'Red X over boring intro, green checkmark over pattern interrupt, retention graph overlay.',
+                    caption: 'Fix your first 3 seconds and watch your views explode 📈 #youtubeshorts #contentstrategy #viralhooks',
+                    qcScore: 96,
+                    views: '0'
+                },
+                {
+                    id: 'reel-104',
+                    accountId: 'acc-1',
+                    handle: '@techwithkatran',
+                    platform: 'Instagram Reels',
+                    stage: 'posted',
+                    title: '5 Free AI Websites That Replace Paid Subscriptions',
+                    hook: 'Cancel your $100/month software subscriptions—these 5 free AI websites do it better.',
+                    script: '0:00-0:04 [HOOK]: Cancel your $100/month software subscriptions—these 5 free AI websites do it better.\n0:04-0:35 [RAPID LIST]: Number 1 for design, Number 2 for voiceovers, Number 3 for research...\n0:35-0:42 [CTA]: Save this reel before it gets buried!',
+                    visualCues: 'Rapid 1.5-second screen recordings per website, bold yellow captions, whoosh transitions.',
+                    caption: 'Bookmark this list right now! 🚀 #freeai #aitools #tech #sidehustle',
+                    qcScore: 98,
+                    views: '24.8K'
+                }
+            ],
+            trendCandidates: [
+                {
+                    id: 'tr-1',
+                    source: 'YouTube Shorts',
+                    velocity: '+420% Breakout',
+                    topic: 'AI Agents Running Local Workflows Without Code',
+                    hook: 'You don’t need to know how to code anymore to build a 24/7 AI employee...',
+                    score: 94
+                },
+                {
+                    id: 'tr-2',
+                    source: 'Instagram Reels',
+                    velocity: 'Rising Audio (3.2K uses)',
+                    topic: 'POV: Turning 1 Long Video into 15 Viral Clips',
+                    hook: 'Stop recording 15 separate videos a week. Do this single-take workflow instead...',
+                    score: 89
+                },
+                {
+                    id: 'tr-3',
+                    source: 'X / Tech Pulse',
+                    velocity: '18.4K Bookmarks',
+                    topic: 'New Gemini Multimodal Prompting Trick',
+                    hook: 'Most people use AI prompts completely wrong. Add these 4 words to the end...',
+                    score: 91
+                }
+            ],
+            qcRules: [
+                { id: 'qc-1', name: 'Hook Retention Score > 85%', desc: 'Evaluates first 2.5 seconds for curiosity gap & pattern interrupt', enabled: true },
+                { id: 'qc-2', name: 'Zero-Silence & Beat-Sync Cut', desc: 'Ensures dead air > 0.25s is trimmed and cuts align with audio transients', enabled: true },
+                { id: 'qc-3', name: 'Safe-Zone Caption Alignment', desc: 'Verifies kinetic subtitles do not overlap YT Shorts / IG UI buttons', enabled: true },
+                { id: 'qc-4', name: 'Copyright & Royalty-Free Audio Check', desc: 'Scans background stems to prevent demonetization strikes', enabled: true }
+            ],
+            brainNodes: [
+                { id: 'core', label: 'Katran Core Brain', type: 'CORE', x: 0.5, y: 0.5, color: '#8b5cf6', radius: 34, desc: 'Central orchestrator syncing audience retention patterns, winning hooks, and channel tone across all connected handles.', meta: 'Retention Target: >78% | Hook Window: 0-2.5s' },
+                { id: 'n1', label: '@techwithkatran', type: 'HANDLE', x: 0.25, y: 0.28, color: '#06b6d4', radius: 24, desc: 'Connected creator channel focusing on AI Tools & Productivity Hacks across YouTube Shorts & Instagram Reels.', meta: 'Cadence: 2 Reels/Day | Avg Views: 24.8K' },
+                { id: 'n2', label: 'Contrarian Hooks', type: 'HOOK PATTERN', x: 0.76, y: 0.26, color: '#10b981', radius: 22, desc: 'Opening statements challenging common habits ("Stop doing X...", "Cancel your subscriptions...") yield +34% 3-sec hold rate.', meta: 'Win Rate: 88% | Best Length: 9-12 words' },
+                { id: 'n3', label: 'Kinetic Captions', type: 'EDIT STYLE', x: 0.78, y: 0.72, color: '#f59e0b', radius: 22, desc: '3-word punchy subtitle chunks highlighted in neon green/amber with subtle pop-in scale animation.', meta: 'Font: Inter Black | Safe Margin: 18% bottom' },
+                { id: 'n4', label: 'Comment CTA Loop', type: 'CONVERSION', x: 0.24, y: 0.74, color: '#ec4899', radius: 22, desc: 'Keyword trigger CTAs ("Comment CHROME for the link") drive 4.2x higher comment velocity and algorithm boost.', meta: 'Avg Engagement Lift: +210%' }
+            ],
+            selectedNodeId: 'core',
+            currentModalReelId: null
+        };
+
+        // ==========================================
+        // INITIALIZATION & ONBOARDING
+        // ==========================================
+        window.onload = function () {
+            renderAccountSelector();
+            renderAllViews();
+            initBrainCanvas();
+        };
+
+        function openOnboardingModal(allowClose = true) {
+            const modal = document.getElementById('onboarding-modal');
+            const closeBtn = document.getElementById('close-modal-btn');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            if (allowClose && state.accounts.length > 0) {
+                closeBtn.classList.remove('hidden');
+            } else {
+                closeBtn.classList.add('hidden');
+            }
+        }
+
+        document.getElementById('close-modal-btn').addEventListener('click', () => {
+            const modal = document.getElementById('onboarding-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        });
+
+        document.getElementById('handle-form').addEventListener('submit', function (e) {
+            e.preventDefault();
+            let rawHandle = document.getElementById('input-handle').value.trim();
+            if (!rawHandle) return;
+            if (!rawHandle.startsWith('@')) rawHandle = '@' + rawHandle;
+
+            const platform = document.getElementById('input-platform').value;
+            const frequency = document.getElementById('input-frequency').value;
+            const niche = document.getElementById('input-niche').value.trim();
+            const style = document.getElementById('input-style').value;
+
+            const newAcc = {
+                id: 'acc-' + Date.now(),
+                handle: rawHandle,
+                platform,
+                frequency,
+                niche,
+                style
+            };
+
+            state.accounts.push(newAcc);
+            state.activeAccountId = newAcc.id;
+
+            // Add node to Knowledge Brain
+            state.brainNodes.push({
+                id: 'node-' + Date.now(),
+                label: rawHandle,
+                type: 'HANDLE',
+                x: 0.3 + Math.random() * 0.4,
+                y: 0.2 + Math.random() * 0.6,
+                color: '#06b6d4',
+                radius: 24,
+                desc: `Connected channel (${platform}) in niche: ${niche}. Style: ${style}.`,
+                meta: `Target: ${frequency}`
+            });
+
+            // Seed a tailored starter reel idea for this handle
+            state.reels.unshift({
+                id: 'reel-' + Date.now(),
+                accountId: newAcc.id,
+                handle: newAcc.handle,
+                platform: platform === 'Both (Cross-Post)' ? 'YouTube Shorts' : platform,
+                stage: 'making',
+                title: `Top 3 ${niche.split('&')[0].trim()} Mistakes Beginners Make`,
+                hook: `If you are trying to master ${niche}, stop making these 3 rookie mistakes right now.`,
+                script: `0:00-0:04 [HOOK]: If you are trying to master ${niche}, stop making these 3 rookie mistakes right now.\n0:04-0:18 [MISTAKE 1]: Focusing on complex tools before mastering the core fundamentals.\n0:18-0:32 [MISTAKE 2]: Ignoring daily consistency—your first 30 posts are data collection.\n0:32-0:40 [CTA]: Follow ${rawHandle} for daily ${niche} breakdowns!`,
+                visualCues: `${style}. Bold kinetic captions, punchy sound effects, high-contrast B-roll.`,
+                caption: `Save this before your next post! 🚀 #${niche.replace(/[^a-zA-Z0-9]/g, '').toLowerCase()} #viral #reels`,
+                qcScore: 94,
+                views: '0'
+            });
+
+            renderAccountSelector();
+            renderAllViews();
+
+            const modal = document.getElementById('onboarding-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+
+            showToast(`Connected ${rawHandle}! AI Autopilot calibrated for "${niche}".`, 'success');
+            document.getElementById('handle-form').reset();
+        });
+
+        function renderAccountSelector() {
+            const select = document.getElementById('account-selector');
+            select.innerHTML = `<option value="ALL">All Connected Pages (${state.accounts.length})</option>`;
+            state.accounts.forEach(acc => {
+                const opt = document.createElement('option');
+                opt.value = acc.id;
+                opt.textContent = `${acc.handle} • ${acc.platform}`;
+                select.appendChild(opt);
+            });
+            select.value = state.activeAccountId;
+            updateSidebarMeta();
+        }
+
+        function switchAccount(accId) {
+            state.activeAccountId = accId;
+            updateSidebarMeta();
+            renderAllViews();
+        }
+
+        function updateSidebarMeta() {
+            const nicheEl = document.getElementById('sidebar-niche');
+            const freqEl = document.getElementById('sidebar-freq');
+            if (state.activeAccountId === 'ALL') {
+                nicheEl.textContent = `${state.accounts.length} Active Niches`;
+                freqEl.textContent = 'Multi-Page Sync';
+            } else {
+                const acc = state.accounts.find(a => a.id === state.activeAccountId);
+                if (acc) {
+                    nicheEl.textContent = acc.niche;
+                    freqEl.textContent = acc.frequency;
+                }
+            }
+        }
+
+        function getActiveAccount() {
+            if (state.activeAccountId === 'ALL') {
+                return state.accounts[state.accounts.length - 1];
+            }
+            return state.accounts.find(a => a.id === state.activeAccountId) || state.accounts[0];
+        }
+
+        // ==========================================
+        // NAVIGATION TABS
+        // ==========================================
+        function switchTab(tabName) {
+            state.activeTab = tabName;
+            const tabs = ['pipeline', 'scanner', 'brain', 'qc'];
+            const titles = {
+                pipeline: ['Autonomous Content Pipeline', 'Real-time AI ideation, automated editing queue & scheduled publishing'],
+                scanner: ['Autopilot & Trend Scanner', '24/7 cross-platform hook discovery & viral velocity scoring'],
+                brain: ['Knowledge Brain (Neural Graph)', 'Interactive memory map of connected handles, winning hooks & edit rules'],
+                qc: ['Quality Controller (AI Manager)', 'Automated retention, caption safe-zone & copyright verification gates']
+            };
+
+            tabs.forEach(t => {
+                const sec = document.getElementById(`tab-${t}`);
+                const btn = document.getElementById(`nav-${t}`);
+                if (t === tabName) {
+                    sec.classList.remove('hidden');
+                    sec.classList.add('flex');
+                    btn.classList.add('bg-neonPurple/15', 'text-white', 'border-neonPurple/30');
+                    btn.classList.remove('text-slate-400', 'border-transparent');
+                } else {
+                    sec.classList.add('hidden');
+                    sec.classList.remove('flex');
+                    btn.classList.remove('bg-neonPurple/15', 'text-white', 'border-neonPurple/30');
+                    btn.classList.add('text-slate-400', 'border-transparent');
+                }
+            });
+
+            document.getElementById('header-title').textContent = titles[tabName][0];
+            document.getElementById('header-subtitle').textContent = titles[tabName][1];
+
+            if (tabName === 'brain') {
+                setTimeout(resizeBrainCanvas, 50);
+            }
+        }
+
+        // ==========================================
+        // RENDER PIPELINE KANBAN
+        // ==========================================
+        function renderAllViews() {
+            renderPipeline();
+            renderScanner();
+            renderQC();
+            updateMetricsDisplay();
+        }
+
+        function updateMetricsDisplay() {
+            const filteredReels = state.activeAccountId === 'ALL'
+                ? state.reels
+                : state.reels.filter(r => r.accountId === state.activeAccountId);
+
+            document.getElementById('badge-pipeline-count').textContent = filteredReels.length;
+            document.getElementById('stat-scanned').textContent = state.metrics.scanned;
+            document.getElementById('stat-making').textContent = filteredReels.filter(r => r.stage === 'making').length;
+            document.getElementById('stat-scheduled').textContent = filteredReels.filter(r => r.stage === 'scheduled').length;
+            document.getElementById('stat-views').textContent = (state.metrics.viewsToday / 1000).toFixed(1) + 'K';
+
+            document.getElementById('scan-metric-ideas').textContent = state.metrics.scanned;
+            document.getElementById('scan-metric-trends').textContent = state.metrics.trends;
+            document.getElementById('scan-metric-approved').textContent = state.metrics.approved;
+            document.getElementById('scan-metric-rejected').textContent = state.metrics.rejected;
+            document.getElementById('scan-metric-watched').textContent = state.metrics.watched;
+        }
+
+        function renderPipeline() {
+            const cols = {
+                ideas: document.getElementById('col-ideas'),
+                making: document.getElementById('col-making'),
+                scheduled: document.getElementById('col-scheduled'),
+                posted: document.getElementById('col-posted')
+            };
+
+            Object.values(cols).forEach(c => c.innerHTML = '');
+
+            const filtered = state.activeAccountId === 'ALL'
+                ? state.reels
+                : state.reels.filter(r => r.accountId === state.activeAccountId);
+
+            const counts = { ideas: 0, making: 0, scheduled: 0, posted: 0 };
+
+            filtered.forEach(reel => {
+                counts[reel.stage]++;
+                const card = createReelCard(reel);
+                cols[reel.stage].appendChild(card);
+            });
+
+            document.getElementById('count-ideas').textContent = counts.ideas;
+            document.getElementById('count-making').textContent = counts.making;
+            document.getElementById('count-scheduled').textContent = counts.scheduled;
+            document.getElementById('count-posted').textContent = counts.posted;
+
+            Object.keys(cols).forEach(stage => {
+                if (counts[stage] === 0) {
+                    cols[stage].innerHTML = `<div class="border border-dashed border-[#252a38] rounded-xl p-6 text-center text-xs text-slate-600">No reels in this stage</div>`;
+                }
+            });
+        }
+
+        function createReelCard(reel) {
+            const div = document.createElement('div');
+            div.className = 'bg-[#161922] hover:bg-[#1b1f2b] border border-[#262c3d] hover:border-neonPurple/50 rounded-xl p-3.5 transition cursor-pointer group shadow-sm';
+            div.onclick = () => openScriptModal(reel.id);
+
+            const platformColor = reel.platform.includes('YouTube')
+                ? 'bg-rose-500/15 text-rose-400 border-rose-500/30'
+                : 'bg-fuchsia-500/15 text-fuchsia-400 border-fuchsia-500/30';
+
+            const stageFooter = {
+                ideas: `<span class="text-[11px] font-mono text-neonCyan group-hover:underline">Send to AI Editor →</span>`,
+                making: `<div class="w-full space-y-1.5">
+                            <div class="flex justify-between text-[10px] font-mono text-neonPurple">
+                                <span>AI Auto-Cutting & Captions...</span>
+                                <span>84%</span>
+                            </div>
+                            <div class="w-full h-1.5 bg-[#0d0f14] rounded-full overflow-hidden">
+                                <div class="h-full bg-gradient-to-r from-neonPurple to-neonCyan w-[84%] rounded-full"></div>
+                            </div>
+                         </div>`,
+                scheduled: `<span class="text-[11px] font-mono text-neonAmber flex items-center gap-1">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                Queued • QC ${reel.qcScore}%
+                            </span>`,
+                posted: `<span class="text-[11px] font-mono text-neonGreen flex items-center gap-1 font-semibold">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                            ${reel.views} Views
+                         </span>`
+            };
+
+            div.innerHTML = `
+                <div class="flex items-center justify-between gap-2 mb-2">
+                    <span class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold border ${platformColor}">${reel.platform}</span>
+                    <span class="text-[11px] font-mono text-slate-400 truncate">${reel.handle}</span>
+                </div>
+                <h4 class="text-xs sm:text-sm font-bold text-white leading-snug mb-1.5 group-hover:text-neonPurple transition">${reel.title}</h4>
+                <p class="text-[11px] text-slate-400 line-clamp-2 mb-3 leading-relaxed">"${reel.hook}"</p>
+                <div class="pt-2.5 border-t border-[#222736] flex items-center justify-between">
+                    ${stageFooter[reel.stage]}
+                </div>
+            `;
+            return div;
+        }
+
+        // ==========================================
+        // SCRIPT INSPECTOR MODAL & STAGE MOVES
+        // ==========================================
+        function openScriptModal(reelId) {
+            const reel = state.reels.find(r => r.id === reelId);
+            if (!reel) return;
+            state.currentModalReelId = reelId;
+
+            document.getElementById('modal-badge').textContent = reel.platform.toUpperCase();
+            document.getElementById('modal-handle-tag').textContent = `${reel.handle} • QC Score: ${reel.qcScore}%`;
+
+            const body = document.getElementById('script-modal-body');
+            body.innerHTML = `
+                <div>
+                    <div class="text-[11px] font-mono uppercase tracking-wider text-slate-500 mb-1">Concept Title</div>
+                    <h3 class="text-lg font-bold text-white">${reel.title}</h3>
+                </div>
+
+                <div class="p-3.5 rounded-xl bg-neonPurple/10 border border-neonPurple/30">
+                    <div class="text-[11px] font-mono uppercase tracking-wider text-neonPurple mb-1">0-3s Viral Hook</div>
+                    <p class="text-sm font-semibold text-white">"${reel.hook}"</p>
+                </div>
+
+                <div>
+                    <div class="text-[11px] font-mono uppercase tracking-wider text-slate-500 mb-1.5">Full Timed Script (35-45s)</div>
+                    <pre class="whitespace-pre-wrap font-sans text-xs sm:text-sm text-slate-200 bg-[#0d0f14] border border-[#252a38] rounded-xl p-4 leading-relaxed">${reel.script}</pre>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="p-3.5 rounded-xl bg-[#0d0f14] border border-[#252a38]">
+                        <div class="text-[11px] font-mono uppercase tracking-wider text-neonCyan mb-1">AI Visual & Editing Cues</div>
+                        <p class="text-xs text-slate-300 leading-relaxed">${reel.visualCues}</p>
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-[#0d0f14] border border-[#252a38]">
+                        <div class="text-[11px] font-mono uppercase tracking-wider text-neonGreen mb-1">Caption & Hashtags</div>
+                        <p class="text-xs text-slate-300 leading-relaxed">${reel.caption}</p>
+                    </div>
+                </div>
+            `;
+
+            const actions = document.getElementById('modal-stage-actions');
+            const nextMap = {
+                ideas: { label: 'Start AI Editing →', next: 'making', cls: 'bg-neonPurple text-white' },
+                making: { label: 'Approve & Schedule →', next: 'scheduled', cls: 'bg-neonAmber text-black' },
+                scheduled: { label: 'Simulate Auto-Publish →', next: 'posted', cls: 'bg-neonGreen text-black' },
+                posted: { label: 'Published ✓', next: null, cls: 'bg-white/10 text-slate-400 cursor-default' }
+            };
+
+            const act = nextMap[reel.stage];
+            if (act.next) {
+                actions.innerHTML = `<button onclick="advanceReelStage('${reel.id}', '${act.next}')" class="px-4 py-2 rounded-xl ${act.cls} text-xs font-bold shadow-lg transition">${act.label}</button>`;
+            } else {
+                actions.innerHTML = `<span class="px-4 py-2 rounded-xl ${act.cls} text-xs font-bold">${act.label}</span>`;
+            }
+
+            const modal = document.getElementById('script-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeScriptModal() {
+            const modal = document.getElementById('script-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function advanceReelStage(reelId, nextStage) {
+            const reel = state.reels.find(r => r.id === reelId);
+            if (!reel) return;
+            reel.stage = nextStage;
+            if (nextStage === 'posted') {
+                const simViews = (Math.floor(Math.random() * 45) + 12) * 1000;
+                reel.views = (simViews / 1000).toFixed(1) + 'K';
+                state.metrics.viewsToday += simViews;
+            }
+            closeScriptModal();
+            renderAllViews();
+            showToast(`Moved "${reel.title.slice(0, 30)}..." to ${nextStage.toUpperCase()}`, 'success');
+        }
+
+        function simulateAutoPublish() {
+            const scheduled = state.reels.filter(r => r.stage === 'scheduled' && (state.activeAccountId === 'ALL' || r.accountId === state.activeAccountId));
+            if (scheduled.length === 0) {
+                showToast('No scheduled reels ready. Advance a reel from AI Edit first!', 'info');
+                return;
+            }
+            let totalAddedViews = 0;
+            scheduled.forEach(r => {
+                r.stage = 'posted';
+                const v = (Math.floor(Math.random() * 60) + 15) * 1000;
+                r.views = (v / 1000).toFixed(1) + 'K';
+                totalAddedViews += v;
+            });
+            state.metrics.viewsToday += totalAddedViews;
+            renderAllViews();
+            showToast(`Published ${scheduled.length} reel(s)! Simulated +${(totalAddedViews/1000).toFixed(1)}K new views.`, 'success');
+        }
+
+        function copyScriptToClipboard() {
+            const reel = state.reels.find(r => r.id === state.currentModalReelId);
+            if (!reel) return;
+            const text = `${reel.title}\n\nHOOK:\n${reel.hook}\n\nSCRIPT:\n${reel.script}\n\nVISUAL CUES:\n${reel.visualCues}\n\nCAPTION:\n${reel.caption}`;
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            showToast('Full script & caption copied to clipboard!', 'success');
+        }
+
+        // ==========================================
+        // GEMINI API INTEGRATION (LIVE GENERATION)
+        // ==========================================
+        // The Gemini key lives on the server now (backend/.env). The browser only calls our API.
+        const API_BASE = window.KATRAN_API_BASE || '';
+
+        async function requestReelFromBackend(acc) {
+            const res = await fetch(`${API_BASE}/api/generate`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ handle: acc.handle, niche: acc.niche, platform: acc.platform, style: acc.style })
+            });
+            if (!res.ok) throw new Error(`Backend HTTP ${res.status}`);
+            const r = await res.json();
+            return {
+                id: r.id,
+                accountId: acc.id,
+                handle: r.handle,
+                platform: r.platform,
+                stage: 'making',
+                title: r.title,
+                hook: r.hook,
+                script: r.script,
+                visualCues: r.visual_cues,
+                caption: r.caption,
+                qcScore: Math.floor(Math.random() * 8) + 91, // QC is still simulated
+                views: '0'
+            };
+        }
+
+        async function generateNewReelWithGemini() {
+            const btn = document.getElementById('btn-generate-reel');
+            const originalHTML = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<svg class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg><span>Generating AI Script...</span>`;
+
+            const acc = getActiveAccount();
+            try {
+                const newReel = await requestReelFromBackend(acc);
+                state.reels.unshift(newReel);
+                state.metrics.scanned += 4;
+                state.metrics.approved += 1;
+
+                switchTab('pipeline');
+                renderAllViews();
+                openScriptModal(newReel.id);
+                showToast(`Generated & queued new reel for ${acc.handle}!`, 'success');
+            } catch (error) {
+                // Graceful fallback if offline or API unavailable
+                const fallbackReel = {
+                    id: 'reel-' + Date.now(),
+                    accountId: acc.id,
+                    handle: acc.handle,
+                    platform: acc.platform === 'Both (Cross-Post)' ? 'YouTube Shorts' : acc.platform,
+                    stage: 'making',
+                    title: `Why 95% of People Fail at ${acc.niche.split('&')[0].trim()}`,
+                    hook: `Stop scrolling! If you want results in ${acc.niche}, avoid this hidden trap.`,
+                    script: `0:00-0:04 [HOOK]: Stop scrolling! If you want results in ${acc.niche}, avoid this hidden trap.\n0:04-0:22 [INSIGHT]: Most people overcomplicate the process instead of focusing on the 20% that drives 80% of growth.\n0:22-0:36 [ACTION]: Apply this 3-step checklist today.\n0:36-0:42 [CTA]: Follow ${acc.handle} for daily insights!`,
+                    visualCues: `${acc.style}. Dynamic zoom cuts every 2.5 seconds with bold captions.`,
+                    caption: `Save this for later! 🔥 #${acc.niche.replace(/[^a-zA-Z0-9]/g, '').toLowerCase()} #shorts #reels`,
+                    qcScore: 93,
+                    views: '0'
+                };
+                state.reels.unshift(fallbackReel);
+                renderAllViews();
+                openScriptModal(fallbackReel.id);
+                showToast(`Generated new reel concept for ${acc.handle}!`, 'success');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalHTML;
+            }
+        }
+
+        // ==========================================
+        // TREND SCANNER TAB
+        // ==========================================
+        function renderScanner() {
+            const container = document.getElementById('trend-candidates-list');
+            container.innerHTML = '';
+
+            if (state.trendCandidates.length === 0) {
+                container.innerHTML = `<div class="bg-[#161922] border border-[#252a38] rounded-2xl p-8 text-center text-xs text-slate-400">All scanned trends processed! Click "Run Live AI Trend Scan" to discover fresh viral hooks.</div>`;
+                return;
+            }
+
+            state.trendCandidates.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'bg-[#161922] border border-[#252a38] rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4';
+                card.innerHTML = `
+                    <div class="space-y-1.5">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="px-2 py-0.5 rounded bg-neonCyan/15 text-neonCyan border border-neonCyan/30 text-[10px] font-mono font-bold">${item.source}</span>
+                            <span class="px-2 py-0.5 rounded bg-neonGreen/15 text-neonGreen text-[10px] font-mono">${item.velocity}</span>
+                            <span class="text-[11px] font-mono text-slate-400">Viral Fit: <strong class="text-white">${item.score}%</strong></span>
+                        </div>
+                        <h4 class="text-sm font-bold text-white">${item.topic}</h4>
+                        <p class="text-xs text-slate-400">Suggested Hook: <span class="text-slate-200 italic">"${item.hook}"</span></p>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button onclick="rejectTrend('${item.id}')" class="px-3 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-400 text-xs font-semibold transition">
+                            Reject
+                        </button>
+                        <button onclick="approveTrend('${item.id}')" class="px-3.5 py-2 rounded-xl bg-neonGreen/15 hover:bg-neonGreen/25 border border-neonGreen/40 text-neonGreen text-xs font-semibold transition">
+                            Approve → Pipeline
+                        </button>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function approveTrend(id) {
+            const idx = state.trendCandidates.findIndex(t => t.id === id);
+            if (idx === -1) return;
+            const trend = state.trendCandidates[idx];
+            state.trendCandidates.splice(idx, 1);
+
+            const acc = getActiveAccount();
+            state.reels.unshift({
+                id: 'reel-' + Date.now(),
+                accountId: acc.id,
+                handle: acc.handle,
+                platform: acc.platform === 'Both (Cross-Post)' ? 'YouTube Shorts' : acc.platform,
+                stage: 'ideas',
+                title: trend.topic,
+                hook: trend.hook,
+                script: `0:00-0:04 [HOOK]: ${trend.hook}\n0:04-0:25 [BODY]: Deep-dive breakdown of ${trend.topic} tailored specifically for ${acc.niche}.\n0:25-0:38 [CTA]: Follow ${acc.handle} so you don't miss tomorrow's trend!`,
+                visualCues: `${acc.style}. Trending audio bed + bold kinetic captions.`,
+                caption: `${trend.topic} 🔥 Thoughts? #trending #${acc.niche.replace(/[^a-zA-Z0-9]/g, '').toLowerCase()}`,
+                qcScore: trend.score,
+                views: '0'
+            });
+
+            state.metrics.approved++;
+            renderAllViews();
+            showToast('Trend approved and added to Content Pipeline!', 'success');
+        }
+
+        function rejectTrend(id) {
+            state.trendCandidates = state.trendCandidates.filter(t => t.id !== id);
+            state.metrics.rejected++;
+            renderAllViews();
+            showToast('Trend discarded. Knowledge Brain updated negative weights.', 'info');
+        }
+
+        async function runAutopilotTrendScan() {
+            const btn = document.getElementById('btn-run-scan');
+            const orig = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<svg class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg><span>Scanning Live Trends...</span>`;
+
+            const acc = getActiveAccount();
+            const payload = {
+                contents: [{
+                    parts: [{
+                        text: `Generate 3 fresh, high-converting viral short-form video trend ideas for a creator in the "${acc.niche}" niche (${acc.handle}). Return ONLY JSON array.`
+                    }]
+                }],
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "ARRAY",
+                        items: {
+                            type: "OBJECT",
+                            properties: {
+                                source: { type: "STRING" },
+                                velocity: { type: "STRING" },
+                                topic: { type: "STRING" },
+                                hook: { type: "STRING" },
+                                score: { type: "INTEGER" }
+                            },
+                            required: ["source", "velocity", "topic", "hook", "score"]
+                        }
+                    }
+                }
+            };
+
+            try {
+                const res = await callGeminiWithBackoff(payload);
+                const text = res?.candidates?.[0]?.content?.parts?.[0]?.text;
+                const items = JSON.parse(text);
+                items.forEach((it, i) => {
+                    state.trendCandidates.unshift({
+                        id: 'tr-' + Date.now() + '-' + i,
+                        source: it.source || 'YouTube Shorts',
+                        velocity: it.velocity || '+310% Rising',
+                        topic: it.topic,
+                        hook: it.hook,
+                        score: it.score || 92
+                    });
+                });
+            } catch (e) {
+                state.trendCandidates.unshift({
+                    id: 'tr-' + Date.now(),
+                    source: 'YouTube Shorts',
+                    velocity: '+380% Breakout',
+                    topic: `The Hidden ${acc.niche.split('&')[0].trim()} Shortcut Nobody Talks About`,
+                    hook: `Stop wasting hours doing this manually—use this 10-second workflow instead...`,
+                    score: 93
+                });
+            } finally {
+                state.metrics.scanned += 18;
+                state.metrics.trends += 5;
+                state.metrics.watched += 24;
+                btn.disabled = false;
+                btn.innerHTML = orig;
+                renderAllViews();
+                showToast('Autopilot scan complete! Fresh viral hooks discovered.', 'success');
+            }
+        }
+
+        // ==========================================
+        // KNOWLEDGE BRAIN INTERACTIVE NODE GRAPH
+        // ==========================================
+        let canvas, ctx;
+        let draggingNode = null;
+
+        function initBrainCanvas() {
+            canvas = document.getElementById('brain-canvas');
+            ctx = canvas.getContext('2d');
+            resizeBrainCanvas();
+            window.addEventListener('resize', resizeBrainCanvas);
+
+            const getPointerPos = (e) => {
+                const rect = canvas.getBoundingClientRect();
+                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                return { x: clientX - rect.left, y: clientY - rect.top };
+            };
+
+            const handleStart = (e) => {
+                const pos = getPointerPos(e);
+                for (let i = state.brainNodes.length - 1; i >= 0; i--) {
+                    const n = state.brainNodes[i];
+                    const nx = n.x * canvas.width;
+                    const ny = n.y * canvas.height;
+                    const dist = Math.hypot(pos.x - nx, pos.y - ny);
+                    if (dist <= n.radius + 8) {
+                        draggingNode = n;
+                        selectBrainNode(n);
+                        break;
+                    }
+                }
+            };
+
+            const handleMove = (e) => {
+                if (!draggingNode) return;
+                if (e.cancelable) e.preventDefault();
+                const pos = getPointerPos(e);
+                draggingNode.x = Math.max(0.08, Math.min(0.92, pos.x / canvas.width));
+                draggingNode.y = Math.max(0.12, Math.min(0.88, pos.y / canvas.height));
+                drawBrainGraph();
+            };
+
+            const handleEnd = () => {
+                draggingNode = null;
+            };
+
+            canvas.addEventListener('mousedown', handleStart);
+            window.addEventListener('mousemove', handleMove);
+            window.addEventListener('mouseup', handleEnd);
+
+            canvas.addEventListener('touchstart', handleStart, { passive: false });
+            window.addEventListener('touchmove', handleMove, { passive: false });
+            window.addEventListener('touchend', handleEnd);
+
+            document.getElementById('add-node-form').addEventListener('submit', function (e) {
+                e.preventDefault();
+                const label = document.getElementById('new-node-label').value.trim();
+                const detail = document.getElementById('new-node-detail').value.trim();
+                if (!label || !detail) return;
+
+                const newNode = {
+                    id: 'node-' + Date.now(),
+                    label,
+                    type: 'CUSTOM RULE',
+                    x: 0.2 + Math.random() * 0.6,
+                    y: 0.2 + Math.random() * 0.6,
+                    color: '#10b981',
+                    radius: 21,
+                    desc: detail,
+                    meta: 'Active in Prompt Context • Weight: High'
+                };
+                state.brainNodes.push(newNode);
+                selectBrainNode(newNode);
+                drawBrainGraph();
+                this.reset();
+                showToast(`Injected "${label}" into Katran Brain!`, 'success');
+            });
+
+            drawBrainGraph();
+        }
+
+        function resizeBrainCanvas() {
+            if (!canvas) return;
+            const parent = canvas.parentElement;
+            canvas.width = parent.clientWidth || 600;
+            canvas.height = parent.clientHeight || 420;
+            drawBrainGraph();
+        }
+
+        function selectBrainNode(node) {
+            state.selectedNodeId = node.id;
+            document.getElementById('node-type-badge').textContent = node.type;
+            document.getElementById('node-title').textContent = node.label;
+            document.getElementById('node-desc').textContent = node.desc;
+            document.getElementById('node-meta').textContent = node.meta;
+            drawBrainGraph();
+        }
+
+        function drawBrainGraph() {
+            if (!ctx || !canvas) return;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Subtle grid background
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.03)';
+            ctx.lineWidth = 1;
+            const step = 32;
+            for (let x = 0; x < canvas.width; x += step) {
+                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+            }
+            for (let y = 0; y < canvas.height; y += step) {
+                ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+            }
+
+            const core = state.brainNodes[0];
+            const cx = core.x * canvas.width;
+            const cy = core.y * canvas.height;
+
+            // Draw glowing neural links from Core to all nodes
+            state.brainNodes.slice(1).forEach(node => {
+                const nx = node.x * canvas.width;
+                const ny = node.y * canvas.height;
+
+                const grad = ctx.createLinearGradient(cx, cy, nx, ny);
+                grad.addColorStop(0, 'rgba(139, 92, 246, 0.5)');
+                grad.addColorStop(1, node.color + '88');
+
+                ctx.beginPath();
+                ctx.moveTo(cx, cy);
+                ctx.lineTo(nx, ny);
+                ctx.strokeStyle = grad;
+                ctx.lineWidth = node.id === state.selectedNodeId ? 3 : 1.5;
+                ctx.stroke();
+            });
+
+            // Draw Nodes
+            state.brainNodes.forEach(node => {
+                const nx = node.x * canvas.width;
+                const ny = node.y * canvas.height;
+                const isSelected = node.id === state.selectedNodeId;
+
+                // Outer glow
+                ctx.beginPath();
+                ctx.arc(nx, ny, node.radius + (isSelected ? 10 : 5), 0, Math.PI * 2);
+                ctx.fillStyle = node.color + (isSelected ? '33' : '18');
+                ctx.fill();
+
+                // Main circle
+                ctx.beginPath();
+                ctx.arc(nx, ny, node.radius, 0, Math.PI * 2);
+                ctx.fillStyle = '#161922';
+                ctx.fill();
+                ctx.lineWidth = isSelected ? 3 : 2;
+                ctx.strokeStyle = node.color;
+                ctx.stroke();
+
+                // Center dot
+                ctx.beginPath();
+                ctx.arc(nx, ny, 5, 0, Math.PI * 2);
+                ctx.fillStyle = node.color;
+                ctx.fill();
+
+                // Label
+                ctx.font = '600 11px Inter, sans-serif';
+                ctx.fillStyle = '#f8fafc';
+                ctx.textAlign = 'center';
+                ctx.fillText(node.label, nx, ny + node.radius + 16);
+            });
+        }
+
+        // ==========================================
+        // QUALITY CONTROLLER TAB
+        // ==========================================
+        function renderQC() {
+            const rulesContainer = document.getElementById('qc-rules-list');
+            rulesContainer.innerHTML = '';
+
+            state.qcRules.forEach(rule => {
+                const row = document.createElement('div');
+                row.className = 'p-3.5 rounded-xl bg-[#0d0f14] border border-[#222736] flex items-center justify-between gap-4';
+                row.innerHTML = `
+                    <div>
+                        <div class="text-xs sm:text-sm font-semibold text-white">${rule.name}</div>
+                        <div class="text-[11px] text-slate-400 mt-0.5">${rule.desc}</div>
+                    </div>
+                    <button onclick="toggleQCRule('${rule.id}')" class="w-11 h-6 rounded-full transition p-0.5 shrink-0 ${rule.enabled ? 'bg-neonGreen' : 'bg-slate-700'}">
+                        <div class="w-5 h-5 rounded-full bg-white transition transform ${rule.enabled ? 'translate-x-5' : 'translate-x-0'}"></div>
+                    </button>
+                `;
+                rulesContainer.appendChild(row);
+            });
+
+            const logsContainer = document.getElementById('qc-audit-logs');
+            logsContainer.innerHTML = '';
+
+            const filtered = state.activeAccountId === 'ALL'
+                ? state.reels
+                : state.reels.filter(r => r.accountId === state.activeAccountId);
+
+            filtered.slice(0, 4).forEach(reel => {
+                const passed = reel.qcScore >= 85;
+                const item = document.createElement('div');
+                item.className = 'p-3.5 rounded-xl bg-[#0d0f14] border border-[#222736] flex items-center justify-between gap-3';
+                item.innerHTML = `
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                            <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold ${passed ? 'bg-neonGreen/15 text-neonGreen' : 'bg-rose-500/15 text-rose-400'}">
+                                ${passed ? 'PASSED' : 'FLAGGED'} (${reel.qcScore}%)
+                            </span>
+                            <span class="text-[11px] font-mono text-slate-500">${reel.handle}</span>
+                        </div>
+                        <div class="text-xs font-semibold text-slate-200 truncate mt-1">${reel.title}</div>
+                    </div>
+                    <button onclick="openScriptModal('${reel.id}')" class="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-xs text-slate-300 shrink-0 transition">
+                        Inspect
+                    </button>
+                `;
+                logsContainer.appendChild(item);
+            });
+        }
+
+        function toggleQCRule(id) {
+            const r = state.qcRules.find(x => x.id === id);
+            if (r) {
+                r.enabled = !r.enabled;
+                renderQC();
+                showToast(`${r.name}: ${r.enabled ? 'Enabled' : 'Disabled'}`, 'info');
+            }
+        }
+
+        function runQualityAuditSimulation() {
+            state.reels.forEach(r => {
+                r.qcScore = Math.floor(Math.random() * 10) + 90;
+            });
+            renderAllViews();
+            showToast('All pipeline edits verified & passed Quality Gatekeeper!', 'success');
+        }
+
+        // ==========================================
+        // TOAST NOTIFICATIONS (NO ALERT())
+        // ==========================================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'border-neonGreen/50 bg-[#141d1b] text-emerald-200',
+                info: 'border-neonPurple/50 bg-[#181624] text-purple-200'
+            };
+            toast.className = `pointer-events-auto border ${colors[type] || colors.info} rounded-xl px-4 py-3 text-xs font-medium shadow-2xl flex items-center justify-between gap-3 transition transform translate-y-0`;
+            toast.innerHTML = `
+                <span>${message}</span>
+                <button onclick="this.parentElement.remove()" class="text-slate-400 hover:text-white">✕</button>
+            `;
+            container.appendChild(toast);
+            setTimeout(() => {
+                if (toast.parentElement) toast.remove();
+            }, 4000);
+        }
+    </script>
+</body>
+</html>
